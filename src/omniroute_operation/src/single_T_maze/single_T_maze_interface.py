@@ -22,6 +22,8 @@ from python_qt_binding import QtOpenGL
 from PyQt5.QtWidgets import QGraphicsScene, QButtonGroup, QWidget
 from PyQt5.QtCore import QTimer
 from qt_gui.plugin import Plugin
+import tkinter as tk
+from tkinter import ttk
 
 import json
 
@@ -149,6 +151,8 @@ class Interface(Plugin):
         
         self._widget.phaseOneBtn.clicked.connect(self._handle_phaseOneBtn_clicked)
 
+        #self._widget.SwitchNumBtn.clicked.connect(self._handle_SwitchNumBtn_clicked)
+
         self._widget.phaseTwoBtn.clicked.connect(self._handle_phaseTwoBtn_clicked)
 
         self._widget.phaseThreeBtn.clicked.connect(self._handle_phaseThreeBtn_clicked)
@@ -272,10 +276,16 @@ class Interface(Plugin):
         self.timer.timeout.connect(self.run_experiment)
         self.timer.start(10) # 10 ms
         self.trial_type_count = {key: 0 for key in range(1,3)}  # Initialize counts for each trial type
+
+    # def _handle_SwitchNumBtn_clicked(self):
+    #     selected_option = combo.get()
+    #     print("You selected:", selected_option)
+  
+        
     
     def pick_trial_phase_one(self):
         rospy.loginfo("Picking trial phase one")
-        if self.cts_success_count[self.currentTrial.floor_cue] > 9:
+        if self.cts_success_count[self.currentTrial.floor_cue] > 7:
             self.cts_success_count[self.currentTrial.floor_cue] = 0
 
             # Switch to the other group
@@ -502,7 +512,7 @@ class Interface(Plugin):
         self.start_wall = Wall(3, 4)
         self.left_goal_wall = Wall(4, 2)
         self.right_goal_wall = Wall(4, 6)
-        self.right_exit_wall = Wall(6, 4)
+        self.right_exit_wall = Wall(6, 5)
         self.left_exit_wall = Wall(0, 4)
         self.right_start_chamber_enter_wall = Wall(6, 2)
         self.left_start_chamber_enter_wall = Wall(0, 6)
@@ -548,7 +558,7 @@ class Interface(Plugin):
         self.right_exit_wall = Wall(8, 2)
         self.left_exit_wall = Wall(6, 2)
         self.right_start_chamber_enter_wall = Wall(8, 0)
-        self.left_start_chamber_enter_wall = Wall(6, 4)
+        self.left_start_chamber_enter_wall = Wall(6, 5)
 
     def blank_cued_walls(self):
         self.proj_op.blank_chambers(self.cued_chambers, publish=True)
