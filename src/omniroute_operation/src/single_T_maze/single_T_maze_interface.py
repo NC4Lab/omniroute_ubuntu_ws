@@ -253,6 +253,7 @@ class Interface(Plugin):
         self.switch_trial = None
         self.trial_group = 0
         self.previous_trial_group = 0
+        self.switching = False
 
         # self.project_floor_img = Wall(9, 0).to_dict()
         self.cf = CommonFunctions()  # Create an instance
@@ -262,12 +263,12 @@ class Interface(Plugin):
             FloorCue.BLACK: 0
         }
 
-        self.trial_type_count = {
-            FloorCue.GREEN and TriangleCue.LEFT: 0,
-            FloorCue.GREEN and TriangleCue.RIGHT: 0,
-            FloorCue.BLACK and TriangleCue.LEFT: 0,
-            FloorCue.BLACK and TriangleCue.RIGHT: 0
-        }
+        # self.trial_type_count = {
+        #     (FloorCue.GREEN, TriangleCue.LEFT): 0,
+        #     (FloorCue.GREEN, TriangleCue.RIGHT): 0,
+        #     (FloorCue.BLACK, TriangleCue.LEFT): 0,
+        #     (FloorCue.BLACK, TriangleCue.RIGHT): 0
+        # }
 
         self.total_success_count = 0
         self.previous_trial_result = None
@@ -275,8 +276,9 @@ class Interface(Plugin):
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.run_experiment)
         self.timer.start(10) # 10 ms
-        self.trial_type_count = {key: 0 for key in range(1,3)}  # Initialize counts for each trial type
-
+        #self.trial_type_count = {key: 0 for key in range(1,5)}  # Initialize counts for each trial type
+        self.trial_group_count = {key: 0 for key in range(1,3)}  # Initialize counts for each trial type
+        self.trial_type_count = {key: 0 for key in range(1,5)}
     # def _handle_SwitchNumBtn_clicked(self):
     #     selected_option = combo.get()
     #     print("You selected:", selected_option)
@@ -328,47 +330,98 @@ class Interface(Plugin):
     #     return trial
 
     def pick_trial_phase_two(self):
-        recently_reset = set()
+        recently_reset_group = set()
 
         while True:
             # Randomly select a trial
-            if len(recently_reset) == len(self.trial_type_count):
-                recently_reset.clear()
+            if len(recently_reset_group) == len(self.trial_group_count):
+                recently_reset_group.clear()
                 
             trial = Trial(random.choice(list(TriangleCue)), random.choice(list(FloorCue)), self.training_mode)
 
             trial_group = None
+            trial_type = None
             trial_label = []
 
             if trial.visual_cue == TriangleCue.LEFT:
                 if trial.floor_cue == FloorCue.GREEN:
-                    trial_group = 1  # Triangle, No Cue, Green
+                    trial_type = 3  # Triangle, No Cue, Green
+                    trial_group = 1
                     trial_label = ['Triangle', 'No_Cue', 'Green']
                 else:
-                    trial_group = 2  # Triangle, No Cue, Black
+                    trial_type = 1  # Triangle, No Cue, Black
+                    trial_group = 2
                     trial_label = ['Triangle', 'No_Cue', 'Black']
             else:
                 if trial.floor_cue == FloorCue.GREEN:
-                    trial_group = 2  # No Cue, Triangle, Green
+                    trial_type = 4  # No Cue, Triangle, Green
+                    trial_group = 2
                     trial_label = ['No_Cue', 'Triangle', 'Green']
                 else:
-                    trial_group = 1  # No Cue, Triangle, Black
+                    trial_type = 2  # No Cue, Triangle, Black
+                    trial_group = 1
                     trial_label = ['No_Cue', 'Triangle', 'Black']
 
             # If this trial_type was just reset, skip it this round
-            if trial_group in recently_reset:
+            if trial_group in recently_reset_group:
                 continue
 
             # If this trial_type hit count 3, reset and skip this round
-            if self.trial_type_count[trial_group] >= 3:
-                self.trial_type_count[trial_group] = 0
-                recently_reset.add(trial_group)
+            if self.trial_group_count[trial_group] >= 3:
+                self.trial_group_count[trial_group] = 0
+                recently_reset_group.add(trial_group)
                 continue
 
-            recently_reset.clear()
+            if self.trial_type_count[trial_type] == 3 and sum(self.trial_type_count.values()) != 12:
+                continue
+
+            recently_reset_group.clear()
 
             # Valid trial — update count and return
-            return trial, trial_group, trial_label
+            return trial, trial_group, trial_label, trial_type
+
+    # def pick_trial_phase_two(self):
+    #     recently_reset = set()
+
+    #     while True:
+    #         # Randomly select a trial
+    #         if len(recently_reset) == len(self.trial_type_count):
+    #             recently_reset.clear()
+                
+    #         trial = Trial(random.choice(list(TriangleCue)), random.choice(list(FloorCue)), self.training_mode)
+
+    #         trial_group = None
+    #         trial_label = []
+
+    #         if trial.visual_cue == TriangleCue.LEFT:
+    #             if trial.floor_cue == FloorCue.GREEN:
+    #                 trial_group = 1  # Triangle, No Cue, Green
+    #                 trial_label = ['Triangle', 'No_Cue', 'Green']
+    #             else:
+    #                 trial_group = 2  # Triangle, No Cue, Black
+    #                 trial_label = ['Triangle', 'No_Cue', 'Black']
+    #         else:
+    #             if trial.floor_cue == FloorCue.GREEN:
+    #                 trial_group = 2  # No Cue, Triangle, Green
+    #                 trial_label = ['No_Cue', 'Triangle', 'Green']
+    #             else:
+    #                 trial_group = 1  # No Cue, Triangle, Black
+    #                 trial_label = ['No_Cue', 'Triangle', 'Black']
+
+    #         # If this trial_type was just reset, skip it this round
+    #         if trial_group in recently_reset:
+    #             continue
+
+    #         # If this trial_type hit count 3, reset and skip this round
+    #         if self.trial_type_count[trial_group] >= 3:
+    #             self.trial_type_count[trial_group] = 0
+    #             recently_reset.add(trial_group)
+    #             continue
+
+    #         recently_reset.clear()
+
+    #         # Valid trial — update count and return
+    #         return trial, trial_group, trial_label
 
     def is_recording_on(self):
         list_cmd = subprocess.Popen(
@@ -617,9 +670,11 @@ class Interface(Plugin):
                 self.currentTrial = trial[0]
                 self.trial_group = trial[1]
                 self.trial_label = trial[2]
+                self.trial_type = trial[3]
+                self.trial_type_count[self.trial_type] +=1
                 rospy.loginfo(f"START OF TRIAL {self.trial_label}") 
                 if self.trial_group == self.previous_trial_group:
-                    self.trial_type_count[self.trial_group] += 1            
+                    self.trial_group_count[self.trial_group] += 1            
 
             else:
                 if self.trials and 0 <= self.currentTrialNumber < len(self.trials):
@@ -767,14 +822,17 @@ class Interface(Plugin):
 
         elif self.mode == Mode.POST_REWARD:
             if (self.current_time - self.mode_start_time) >= self.right_choice_delay:
-                if self.phase == ExperimentPhases.PHASE_THREE and self.success_chamber == self.left_chamber and self.currentTrialNumber >= self.switch_trial + 10:
+                if self.phase == ExperimentPhases.PHASE_THREE and self.success_chamber == self.left_chamber and self.currentTrialNumber >= self.switch_trial + 12:
                     self.switch_trial = self.currentTrialNumber
+                    self.switching = True
+                    self.trial_type_count = {key: 0 for key in self.trial_type_count}
                     self.choose_start_config(self.success_chamber)
                     print(f"Switch at trial {self.currentTrialNumber}")
                 elif self.phase != ExperimentPhases.PHASE_THREE:
                     self.setChamberFiveStartConfig()
                     rospy.loginfo("Chamber 5 selected")
                 else:
+                    self.switching = False
                     self.choose_start_config(self.start_chamber)
 
                 self.blank_cued_walls()
@@ -805,8 +863,10 @@ class Interface(Plugin):
 
         elif self.mode == Mode.ERROR_END:
             if (self.current_time - self.mode_start_time) >= self.wrong_choice_second_delay:
-                if self.phase == ExperimentPhases.PHASE_THREE and self.error_chamber == self.left_chamber and self.currentTrialNumber >= self.switch_trial + 10:
+                if self.phase == ExperimentPhases.PHASE_THREE and self.error_chamber == self.left_chamber and self.currentTrialNumber >= self.switch_trial + 12:
                     self.switch_trial = self.currentTrialNumber
+                    self.switching = True
+                    self.trial_type_count = {key: 0 for key in self.trial_type_count}
                     self.choose_start_config(self.error_chamber)
                     print(f"Switch at trial {self.currentTrialNumber}")
 
@@ -814,7 +874,9 @@ class Interface(Plugin):
                     self.setChamberFiveStartConfig()
                     rospy.loginfo("Chamber 5 selected")
                 else:
+                    self.switching = False
                     self.choose_start_config(self.start_chamber)
+
 
                 self.blank_cued_walls()
                 # rospy.sleep(0.1)
