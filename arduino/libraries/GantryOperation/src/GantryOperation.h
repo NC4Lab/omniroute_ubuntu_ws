@@ -15,6 +15,7 @@
 // LOCAL
 #include "MazeDebug.h"
 #include "EsmacatCom.h"
+#include <PelletDispenser.h>
 
 #ifndef _FEEDER_SERVO_h
 #define _FEEDER_SERVO_h
@@ -142,6 +143,7 @@ private:
 
 	// Instance of MazeDebug class for debugging messages
 	MazeDebug _Dbg;
+	PelletDispenser _dispenser;
 
 	// ---------------METHODS---------------
 public:
@@ -181,7 +183,7 @@ public:
 	void debugPrintSerialChars();
 
 public:
-	void servoInit();
+	void dispenserInit(); 
 
 public:
 	void feederMove(uint8_t move_dir);

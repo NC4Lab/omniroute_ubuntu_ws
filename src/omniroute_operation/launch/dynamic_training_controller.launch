@@ -103,9 +103,9 @@
   <!-- <node pkg="projection_operation" type="projection_calibration_node"
   name="projection_calibration_node" machine="nc4-whiskey"/> -->
 
-  <!-- Omniroute gantry node -->
+  <!-- Omniroute gantry node 
   <node name="gantry_operation_node" pkg="omniroute_operation" type="gantry_operation.py"
-    output="screen" launch-prefix="bash -c 'sleep $(arg node_start_delay); $0 $@' " />
+    output="screen" launch-prefix="bash -c 'sleep $(arg node_start_delay); $0 $@' " /> -->
     
   <node name="dynamic_training_controller" pkg="omniroute_operation"
     type="dynamic_training_controller" output="screen"

@@ -14,7 +14,7 @@
 //===========CLASS: GantryOperation============
 
 /// @brief Constructor
-GantryOperation::GantryOperation() {}
+GantryOperation::GantryOperation() : _dispenser(Serial) {}
 
 /// @brief: Write to grbl serial buffer.
 ///
@@ -320,16 +320,14 @@ void GantryOperation::debugPrintSerialChars()
 	}
 }
 
-/// @brief Initialize the servo objects.
-void GantryOperation::servoInit()
+void GantryOperation::dispenserInit()
 {
-	// Setup the port servo
-	portServo.attach(portServoPin); // Attach the servo object to the pwm pin
-	portServo.write(portUpAngle);	// Set the servo to the up position
-
-	// Setup the pump servo
-	pumpServo.attach(pumpServoPin); // Attach the servo object to the pwm pin
+  if (!_dispenser.begin())
+  {
+    _Dbg.printMsg(_Dbg.MT::ERROR, "Pellet dispenser did not start.");
+  }
 }
+
 
 /// @brief Lower or raise the feeder.
 ///
@@ -383,36 +381,15 @@ void GantryOperation::pumpRun(uint8_t run_state)
 ///
 void GantryOperation::runReward(float duration)
 {
-	_Dbg.printMsg(_Dbg.MT::INFO, "[runReward] Running the reward: duration[%f]", duration);
-	feederRunning = true;
-	grblJogCancel();
-	delay(250);
+  grblJogCancel();
+  delay(250);
 
-	// Lower the feeder
-	feederMove(1);
-	delay(250);
-
-	// Start the pump
-	pumpRun(1);
-
-	// Wait for the duration
-	delay(duration);
-
-	// Stop the pump
-	pumpRun(0);
-
-	// Raise the feeder
-	feederMove(0);
-
-	feederRunning = false;
-	// Execute the queued command
-	if (queuedCmd != "")
-	{
-		_Dbg.printMsg(_Dbg.MT::INFO, "[runReward] Executing queued command: %s", queuedCmd.c_str());
-		grblWrite(queuedCmd);
-		queuedCmd = "";
-	}
+  if (!_dispenser.dispenseOne())
+  {
+    _Dbg.printMsg(_Dbg.MT::ERROR, "Pellet was not confirmed.");
+  }
 }
+
 
 /// @brief Used to process new ROS ethercat msg argument data.
 void GantryOperation::procEcatMessage()
@@ -486,19 +463,7 @@ void GantryOperation::procEcatMessage()
 		grblJogCancel();
 	}
 
-	// GANTRY_SET_FEEDER
-	if (EsmaCom.rcvEM.msgTp == EsmaCom.MessageType::GANTRY_SET_FEEDER)
-	{
-		uint8_t move_dir = EsmaCom.rcvEM.ArgU.ui8[0]; // get the move direction
-		feederMove(move_dir);
-	}
-
-	// GANTRY_RUN_PUMP
-	if (EsmaCom.rcvEM.msgTp == EsmaCom.MessageType::GANTRY_RUN_PUMP) {
-		uint8_t run_state = EsmaCom.rcvEM.ArgU.ui8[0]; // get the run state
-		pumpRun(run_state);
-	}
-
+	
 	// GANTRY_REWARD
 	if (EsmaCom.rcvEM.msgTp == EsmaCom.MessageType::GANTRY_REWARD) {
 		float duration = EsmaCom.rcvEM.ArgU.f32[0] * 1000; // get the reward durration in ms

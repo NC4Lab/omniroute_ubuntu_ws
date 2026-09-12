@@ -308,7 +308,7 @@
     <widget class="QPushButton" name="phaseThreeBtn">
      <property name="geometry">
       <rect>
-       <x>90</x>
+       <x>170</x>
        <y>100</y>
        <width>101</width>
        <height>41</height>
@@ -317,6 +317,56 @@
      <property name="text">
       <string>Phase Three</string>
      </property>
+    </widget>
+    <widget class="QComboBox" name="SwitchNumBtn">
+     <property name="geometry">
+      <rect>
+       <x>30</x>
+       <y>110</y>
+       <width>86</width>
+       <height>25</height>
+      </rect>
+     </property>
+     <item>
+      <property name="text">
+       <string/>
+      </property>
+     </item>
+     <item>
+      <property name="text">
+       <string>10</string>
+      </property>
+     </item>
+     <item>
+      <property name="text">
+       <string>8</string>
+      </property>
+     </item>
+     <item>
+      <property name="text">
+       <string>6</string>
+      </property>
+     </item>
+     <item>
+      <property name="text">
+       <string>4</string>
+      </property>
+     </item>
+     <item>
+      <property name="text">
+       <string>2</string>
+      </property>
+     </item>
+     <item>
+      <property name="text">
+       <string>Green</string>
+      </property>
+     </item>
+     <item>
+      <property name="text">
+       <string>Black</string>
+      </property>
+     </item>
     </widget>
    </widget>
    <widget class="QFrame" name="frame_3">

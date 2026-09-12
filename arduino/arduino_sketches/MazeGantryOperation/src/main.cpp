@@ -39,7 +39,7 @@ void setup()
   Dbg.printMsg(Dbg.MT::ATTN, "RUNNING SETUP");
 
   // Initialize servos
-  GanOp.servoInit();
+  GanOp.dispenserInit();
   delay(1000);
 
   // Print setup complete
