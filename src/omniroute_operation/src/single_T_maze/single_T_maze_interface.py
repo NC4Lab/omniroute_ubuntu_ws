@@ -314,115 +314,6 @@ class Interface(Plugin):
         return nextTrial
     
         
-    # def pick_trial_phase_two(self):
-    #     # Randomly select a trial type from the dictionary
-    #     trial = Trial(random.choice(list(TriangleCue)), random.choice(list(FloorCue)), self.training_mode)
-    #     if trial.visual_cue == TriangleCue.LEFT:
-    #         if trial.floor_cue == FloorCue.GREEN:
-    #             rospy.loginfo(f"START OF TRIAL {['Triangle', 'No_Cue', 'Green']}")
-    #         else:
-    #             rospy.loginfo(f"START OF TRIAL {['Triangle', 'No_Cue', 'Black']}")
-    #     else:
-    #         if trial.floor_cue == FloorCue.GREEN:
-    #             rospy.loginfo(f"START OF TRIAL {['No_Cue', 'Triangle', 'Green']}")
-    #         else:
-    #             rospy.loginfo(f"START OF TRIAL {['No_Cue', 'Triangle', 'Black']}")
-    #     return trial
-
-    # def pick_trial_phase_two(self):
-    #     recently_reset_group = set()
-
-    #     while True:
-    #         # Randomly select a trial
-    #         if len(recently_reset_group) == len(self.trial_group_count):
-    #             recently_reset_group.clear()
-                
-    #         trial = Trial(random.choice(list(TriangleCue)), random.choice(list(FloorCue)), self.training_mode)
-
-    #         trial_group = None
-    #         trial_type = None
-    #         trial_label = []
-
-    #         if trial.visual_cue == TriangleCue.LEFT:
-    #             if trial.floor_cue == FloorCue.GREEN:
-    #                 trial_type = 3  # Triangle, No Cue, Green
-    #                 trial_group = 1
-    #                 trial_label = ['Triangle', 'No_Cue', 'Green']
-    #             else:
-    #                 trial_type = 1  # Triangle, No Cue, Black
-    #                 trial_group = 2
-    #                 trial_label = ['Triangle', 'No_Cue', 'Black']
-    #         else:
-    #             if trial.floor_cue == FloorCue.GREEN:
-    #                 trial_type = 4  # No Cue, Triangle, Green
-    #                 trial_group = 2
-    #                 trial_label = ['No_Cue', 'Triangle', 'Green']
-    #             else:
-    #                 trial_type = 2  # No Cue, Triangle, Black
-    #                 trial_group = 1
-    #                 trial_label = ['No_Cue', 'Triangle', 'Black']
-
-    #         # If this trial_type was just reset, skip it this round
-    #         if trial_group in recently_reset_group:
-    #             continue
-
-    #         # If this trial_type hit count 3, reset and skip this round
-    #         if self.trial_group_count[trial_group] >= 3:
-    #             self.trial_group_count[trial_group] = 0
-    #             recently_reset_group.add(trial_group)
-    #             continue
-
-    #         if sum(self.trial_type_count.values()) < 12:
-    #             if self.trial_type_count[trial_type] >= 3:
-    #                 continue
-
-    #         recently_reset_group.clear()
-
-    #         # Valid trial — update count and return
-    #         return trial, trial_group, trial_label, trial_type
-
-    # def pick_trial_phase_two(self):
-    #     recently_reset = set()
-
-    #     while True:
-    #         # Randomly select a trial
-    #         if len(recently_reset) == len(self.trial_type_count):
-    #             recently_reset.clear()
-                
-    #         trial = Trial(random.choice(list(TriangleCue)), random.choice(list(FloorCue)), self.training_mode)
-
-    #         trial_group = None
-    #         trial_label = []
-
-    #         if trial.visual_cue == TriangleCue.LEFT:
-    #             if trial.floor_cue == FloorCue.GREEN:
-    #                 trial_group = 1  # Triangle, No Cue, Green
-    #                 trial_label = ['Triangle', 'No_Cue', 'Green']
-    #             else:
-    #                 trial_group = 2  # Triangle, No Cue, Black
-    #                 trial_label = ['Triangle', 'No_Cue', 'Black']
-    #         else:
-    #             if trial.floor_cue == FloorCue.GREEN:
-    #                 trial_group = 2  # No Cue, Triangle, Green
-    #                 trial_label = ['No_Cue', 'Triangle', 'Green']
-    #             else:
-    #                 trial_group = 1  # No Cue, Triangle, Black
-    #                 trial_label = ['No_Cue', 'Triangle', 'Black']
-
-    #         # If this trial_type was just reset, skip it this round
-    #         if trial_group in recently_reset:
-    #             continue
-
-    #         # If this trial_type hit count 3, reset and skip this round
-    #         if self.trial_type_count[trial_group] >= 3:
-    #             self.trial_type_count[trial_group] = 0
-    #             recently_reset.add(trial_group)
-    #             continue
-
-    #         recently_reset.clear()
-
-    #         # Valid trial — update count and return
-    #         return trial, trial_group, trial_label
 
     def pick_trial_phase_two(self):
 
@@ -435,31 +326,47 @@ class Interface(Plugin):
             4: 2
         }
 
-        # Find trial types that satisfy the trial-type constraint
-        valid_trial_types = []
-
-        for trial_type, trial_group in trial_type_to_group.items():
-
-            # Do not allow a type to occur more than 3 times
-            if self.trial_type_count[trial_type] >= 3:
-                continue
-
-            valid_trial_types.append(trial_type)
-
-        # If there are no valid trial types, something is wrong
-        if not valid_trial_types:
-            raise RuntimeError(
-                f"No valid trial type available. "
-                f"Trial counts: {self.trial_type_count}"
-            )
-
         # --------------------------------------------------
-        # For trials before #12:
-        # enforce the consecutive-group rule
+        # After 12 trials:
+        # Ignore trial-type counts.
+        # Only enforce the consecutive-group rule.
         # --------------------------------------------------
 
-        if total_trials < 11:
+        if total_trials >= 12:
 
+            valid_trial_types = []
+
+            for trial_type, trial_group in trial_type_to_group.items():
+
+                if (trial_group == self.previous_trial_group and
+                        self.trial_group_count[trial_group] >= 3):
+                    continue
+
+                valid_trial_types.append(trial_type)
+
+            # If the group rule leaves no choices,
+            # randomly choose any trial type.
+            if not valid_trial_types:
+                valid_trial_types = list(trial_type_to_group.keys())
+
+        # --------------------------------------------------
+        # Before 12 trials:
+        # Enforce trial-type count AND group rule.
+        # --------------------------------------------------
+
+        else:
+
+            valid_trial_types = []
+
+            for trial_type, trial_group in trial_type_to_group.items():
+
+                # Do not allow a type to occur more than 3 times
+                if self.trial_type_count[trial_type] >= 3:
+                    continue
+
+                valid_trial_types.append(trial_type)
+
+            # Apply the consecutive-group rule
             group_valid_types = []
 
             for trial_type in valid_trial_types:
@@ -472,12 +379,16 @@ class Interface(Plugin):
 
                 group_valid_types.append(trial_type)
 
-            # Normally we should have at least one option.
+            # If possible, use the group-valid choices
             if group_valid_types:
                 valid_trial_types = group_valid_types
 
+            # If group rule makes it impossible,
+            # use the type-valid choices instead.
+            # This prevents the function from getting stuck.
+
         # --------------------------------------------------
-        # Select a trial type
+        # Randomly select a trial type
         # --------------------------------------------------
 
         trial_type = random.choice(valid_trial_types)
@@ -529,7 +440,6 @@ class Interface(Plugin):
             trial_label = ['No_Cue', 'Triangle', 'Green']
 
         return trial, trial_group, trial_label, trial_type
-
     
     def is_recording_on(self):
         list_cmd = subprocess.Popen(
