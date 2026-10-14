@@ -317,6 +317,10 @@ class Interface(Plugin):
 
     def pick_trial_phase_two(self):
 
+        recently_reset = set()
+        if len(recently_reset) == len(self.trial_type_count):
+            recently_reset.clear()
+
         total_trials = sum(self.trial_type_count.values())
 
         trial_type_to_group = {
@@ -338,8 +342,12 @@ class Interface(Plugin):
 
             for trial_type, trial_group in trial_type_to_group.items():
 
-                if (trial_group == self.previous_trial_group and
-                        self.trial_group_count[trial_group] >= 3):
+                if trial_group in recently_reset:
+                    continue
+
+                if (self.trial_group_count[trial_group] >= 3):
+                    self.trial_group_count[trial_group] = 0
+                    recently_reset.add(trial_group)
                     continue
 
                 valid_trial_types.append(trial_type)
@@ -373,8 +381,12 @@ class Interface(Plugin):
 
                 trial_group = trial_type_to_group[trial_type]
 
-                if (trial_group == self.previous_trial_group and
-                        self.trial_group_count[trial_group] >= 3):
+                if trial_group in recently_reset:
+                    continue
+
+                if (self.trial_group_count[trial_group] >= 3):
+                    self.trial_group_count[trial_group] = 0
+                    recently_reset.add(trial_group)
                     continue
 
                 group_valid_types.append(trial_type)
@@ -382,6 +394,7 @@ class Interface(Plugin):
             # If possible, use the group-valid choices
             if group_valid_types:
                 valid_trial_types = group_valid_types
+
 
             # If group rule makes it impossible,
             # use the type-valid choices instead.
@@ -394,6 +407,8 @@ class Interface(Plugin):
         trial_type = random.choice(valid_trial_types)
 
         trial_group = trial_type_to_group[trial_type]
+
+        recently_reset.clear()
 
         # --------------------------------------------------
         # Create the corresponding trial
@@ -692,7 +707,9 @@ class Interface(Plugin):
                 self.trial_type_count[self.trial_type] +=1
                 rospy.loginfo(f"START OF TRIAL {self.trial_label}") 
                 if self.trial_group == self.previous_trial_group:
-                    self.trial_group_count[self.trial_group] += 1            
+                    self.trial_group_count[self.trial_group] += 1
+                else:
+                    self.trial_group_count[self.trial_group] = 1            
 
             else:
                 if self.trials and 0 <= self.currentTrialNumber < len(self.trials):
