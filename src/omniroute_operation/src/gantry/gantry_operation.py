@@ -29,9 +29,9 @@ class GantryOperation:
         MazeDB.printMsg('ATTN', "GantryOperation Node Started")
 
         # ................ GRBL Runtime Parameters ................
-        self.max_feed_rate = 1000 # Maxiumum feed rate (mm/min)
+        self.max_feed_rate = 5000 # Maxiumum feed rate (mm/min)
         self.max_acceleration = 500  # Maximum acceleration (mm/sec^2)
-        self.home_speed = 1000  # Homing speed (mm/min)
+        self.home_speed = 3000  # Homing speed (mm/min)
 
         # ................ Gantry Tracking Setup ................
 
@@ -131,6 +131,7 @@ class GantryOperation:
 
             # Check if the handshake is sent
             if not self.is_handshake_sent:
+                MazeDB.printMsg('INFO', 'Sending handshake to Gantry Arduino')
 
                 # Send handshake command
                 self.EsmaCom.writeEcatMessage(EsmacatCom.MessageType.HANDSHAKE)

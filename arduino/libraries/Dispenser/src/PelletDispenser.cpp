@@ -4,7 +4,7 @@
 namespace {
 const int sensorPin = 2;
 const int stepsPerRevolution = 200;
-const int motorPort = 1;
+const int motorPort = 2;
 const int holesInDisk = 8;
 const int fullStepsPerHole = stepsPerRevolution / holesInDisk;
 
