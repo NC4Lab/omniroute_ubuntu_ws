@@ -29,9 +29,9 @@ class GantryOperation:
         MazeDB.printMsg('ATTN', "GantryOperation Node Started")
 
         # ................ GRBL Runtime Parameters ................
-        self.max_feed_rate = 5000 # Maxiumum feed rate (mm/min)
+        self.max_feed_rate = 10000 # Maxiumum feed rate (mm/min)
         self.max_acceleration = 500  # Maximum acceleration (mm/sec^2)
-        self.home_speed = 3000  # Homing speed (mm/min)
+        self.home_speed = 5000  # Homing speed (mm/min)
 
         # ................ Gantry Tracking Setup ................
 
@@ -39,7 +39,8 @@ class GantryOperation:
         self.Kp = 1.25
 
         # Specify the x and y offset from the gantry tracking marker to the gantry center (m)
-        self.gantry_marker_to_gantry_center = np.array([-0.317, -0.185])
+        # self.gantry_marker_to_gantry_center = np.array([-0.317, -0.185])
+        self.gantry_marker_to_gantry_center = np.array([-0.2, -0.26])
 
         # Track the loop time
         self.prev_time = time.time()
@@ -202,6 +203,19 @@ class GantryOperation:
         # ................ Handle Haness Tracking ................
 
         if self.gantry_mode == GantryState.TRACK_RAT:
+            
+            # Get the current distance between the gantry and the rat
+            # gantry_to_rat = np.array(
+            #     [self.rat_x - self.gantry_x, self.rat_y - self.gantry_y])
+            # distance = np.linalg.norm(gantry_to_rat)
+            
+            # if distance > self.distance_threshold:
+            #     MazeDB.printMsg('INFO', 'Move command to gantry')
+            #     self.jog_cancel()
+            #     self.move_gantry_rel(
+            #         gantry_to_rat[0], gantry_to_rat[1], self.max_feed_rate)
+                
+
 
             # Compute the rat velocity
             self.rat_vel = np.array(
@@ -221,22 +235,24 @@ class GantryOperation:
             dt = min(dt, 0.1)  # Limit dt to 0.1 sec
 
             if distance > self.distance_threshold:
-                angle = math.acos(np.dot(self.gantry_vel, gantry_to_rat) /
-                                  (np.linalg.norm(self.gantry_vel) * np.linalg.norm(gantry_to_rat)))
+                # angle = math.acos(np.dot(self.gantry_vel, gantry_to_rat) /
+                #                   (np.linalg.norm(self.gantry_vel) * np.linalg.norm(gantry_to_rat)))
 
-                # Stop the gantry if it is moving in the wrong direction
-                if angle > math.pi/4:
-                    if self.movement_in_progress:
-                        self.jog_cancel()
-                        self.movement_in_progress = False
+                # # Stop the gantry if it is moving in the wrong direction
+                # if angle > math.pi/4:
+                # if self.movement_in_progress:
+                # self.jog_cancel()
+                    # self.movement_in_progress = False
 
                 # Compute jog distance
-                jog_distance = self.compute_jog(
-                    gantry_to_rat, self.max_feed_rate, dt, self.Kp)
+                # jog_distance = self.compute_jog(
+                #     gantry_to_rat, self.max_feed_rate, dt, self.Kp)
+                jog_distance = gantry_to_rat * 25.0
 
                 # Send the movement command
                 self.move_gantry_rel(
                     jog_distance[0], jog_distance[1], self.max_feed_rate)
+                MazeDB.printMsg('INFO', f"Move gantry: {jog_distance[0]}, {jog_distance[1]}")
 
             # Stop the gantry when it reaches the rat
             elif self.movement_in_progress:
@@ -326,20 +342,22 @@ class GantryOperation:
             return
 
         # Flip x and y to account for gantry orientation and store to a list
-        xy_list = [y, x, feed_rate]
-        xy_list = [int(i) for i in xy_list]
+        # xy_list = [y, x, feed_rate]
+        xy_list = [y, x]
+        # xy_list = [int(i) for i in xy_list]
 
         # Print the move command
         MazeDB.printMsg(
-            'DEBUG', "Move gantry rel: x[%0.2f] y[%0.2f] at rate %d", xy_list[0], xy_list[1], xy_list[2])
+            'INFO', "Move gantry rel: x[%0.2f] y[%0.2f]", xy_list[0], xy_list[1])
+            # 'INFO', "Move gantry rel: x[%0.2f] y[%0.2f] at rate %d", xy_list[0], xy_list[1], xy_list[2])
 
         # Send command to move gantry
         self.EsmaCom.writeEcatMessage(
-            EsmacatCom.MessageType.GANTRY_MOVE_REL, msg_arg_data_i16=xy_list, do_print=False)
+            EsmacatCom.MessageType.GANTRY_MOVE_REL, msg_arg_data_f32=xy_list, do_print=False)
 
         # Set flag that movement is in progress
-        if x != 0 or y != 0:
-            self.movement_in_progress = True
+        # if x != 0 or y != 0:
+        self.movement_in_progress = True
     
     def move_gantry_abs(self, x, y, feed_rate=-1):
         """

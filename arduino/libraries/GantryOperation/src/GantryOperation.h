@@ -165,7 +165,8 @@ public:
 	void gantryHome(uint16_t home_speed);
 
 public:
-	void gantryMoveRel(uint16_t x, uint16_t y, uint16_t feed_rate);
+	// void gantryMoveRel(float x, float y, float feed_rate);
+	void gantryMoveRel(float x, float y);
 
 public:
 	void gantryMoveAbs(uint16_t x, uint16_t y, uint16_t feed_rate);

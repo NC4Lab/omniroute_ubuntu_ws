@@ -199,14 +199,17 @@ void GantryOperation::gantryHome(uint16_t home_speed)
 }
 
 /// @brief Move the gantry to the target coordinates.
-void GantryOperation::gantryMoveRel(uint16_t x, uint16_t y, uint16_t feed_rate)
+// void GantryOperation::gantryMoveRel(float x_rel, float y_rel, float feed_rate)
+void GantryOperation::gantryMoveRel(float x_rel, float y_rel)
 {
 	// Convert float values to String with 2 decimal places
-	// String x_str = String(x, 2);
-	// String y_str = String(y, 2);
-	String x_str = String((long)x);
-	String y_str = String((long)y);
-	String fr_str = "F" + String((long)feed_rate);
+	String x_str = String(x_rel, 2);
+	String y_str = String(y_rel, 2);
+
+	// String x_str = String((long)x);
+	// String y_str = String((long)y);
+	// String fr_str = "F" + String((long)feed_rate);
+	String fr_str = "F20000";
 
 	// Format the jog command string using Strings
 	String cmd_str = "$J=G91 G21 X" + x_str + " Y" + y_str + " " + fr_str;
@@ -220,7 +223,7 @@ void GantryOperation::gantryMoveRel(uint16_t x, uint16_t y, uint16_t feed_rate)
 	}
 	else
 	{
-		_Dbg.printMsg(_Dbg.MT::INFO, "[gantryMove] Feeder is running, queuing command: %s", cmd_str.c_str());
+		_Dbg.printMsg(_Dbg.MT::ERROR, "[gantryMove] Feeder is running, queuing command: %s", cmd_str.c_str());
 		queuedCmd = cmd_str;
 	}
 }
@@ -438,12 +441,13 @@ void GantryOperation::procEcatMessage()
 	// GANTRY_MOVE_REL
 	if (EsmaCom.rcvEM.msgTp == EsmaCom.MessageType::GANTRY_MOVE_REL)
 	{
-		// float x = EsmaCom.rcvEM.ArgU.f32[0]; // get the x position
-		// float y = EsmaCom.rcvEM.ArgU.f32[1]; // get the y position
-		uint16_t x = EsmaCom.rcvEM.ArgU.ui16[0]; // get the x position
-		uint16_t y = EsmaCom.rcvEM.ArgU.ui16[1]; // get the y position
-		uint16_t feed_rate = EsmaCom.rcvEM.ArgU.ui16[2]; // get the feed rate
-		gantryMoveRel(x, y, feed_rate);
+		float x = EsmaCom.rcvEM.ArgU.f32[0]; // get the x position
+		float y = EsmaCom.rcvEM.ArgU.f32[1]; // get the y position
+		// uint16_t x = EsmaCom.rcvEM.ArgU.ui16[0]; // get the x position
+		// uint16_t y = EsmaCom.rcvEM.ArgU.ui16[1]; // get the y position
+		// float feed_rate = EsmaCom.rcvEM.ArgU.f32[2]; // get the feed rate
+		// gantryMoveRel(x, y, feed_rate);
+		gantryMoveRel(x, y);
 	}
 
 	// GANTRY_MOVE_ABS
